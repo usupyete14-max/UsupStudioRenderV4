@@ -1,0 +1,232 @@
+import {
+  KARTUN2D_ACCESSORIES,
+  KARTUN2D_ACTIONS,
+  KARTUN2D_BACKGROUNDS,
+  KARTUN2D_CAMERAS,
+  KARTUN2D_EXPRESSIONS,
+  KARTUN2D_HAIR_STYLES,
+  KARTUN2D_MOODS,
+  KARTUN2D_OUTFIT_STYLES,
+  KARTUN2D_PARTICLES,
+  KARTUN2D_PROPS,
+} from '../types/kartun2d';
+
+export type TemplateEngineSpec =
+  | { kind: 'webgl2' }
+  | { kind: 'kartun2d' }
+  | {
+      kind: 'skill';
+      skillName?: string;
+      sampleJson?: string;
+      skillMd?: string;
+    };
+
+function listEnum(values: readonly string[]): string {
+  return values.map((v) => `"${v}"`).join(' | ');
+}
+
+export function buildJsonTemplateForEngine(spec: TemplateEngineSpec): string {
+  if (spec.kind === 'kartun2d') {
+    return [
+      '# Aturan Format JSON — Mesin Kartun 2D (Ilustrasi Cerita)',
+      '',
+      'Tugas: Buat objek JSON valid sesuai aturan di bawah. Balas HANYA satu objek JSON valid tanpa teks penjelasan atau markdown lain.',
+      '',
+      '## Properti Utama (Akar JSON)',
+      '- `mesin` (wajib): `"kartun2d"`',
+      '- `ukuran` (wajib): array `[lebar, tinggi]` berupa angka genap, default `[720, 1280]` (vertikal 9:16).',
+      '- `fps` (wajib): angka `1–120`, disarankan `24`.',
+      '- `judul` (wajib): string judul singkat cerita.',
+      '- `part` (opsional): angka atau `null`.',
+      '- `bersambung` (opsional): boolean (`true` / `false`).',
+      '- `watermark` (opsional): string watermark di bagian bawah.',
+      '',
+      '## Profil Tokoh (`tokoh`)',
+      'Objek dengan key = ID tokoh unik (huruf kecil tanpa spasi). Setiap tokoh berisi:',
+      '- `nama` (wajib): string nama tampilan.',
+      '- `kulit`, `rambut`, `baju`, `celana` (wajib): kode warna hex (`#RRGGBB`).',
+      '- `warnaAksesori` (opsional): kode warna hex (`#RRGGBB`).',
+      `- \`modelRambut\` (wajib): ${listEnum(KARTUN2D_HAIR_STYLES)}`,
+      `- \`modelBaju\` (wajib): ${listEnum(KARTUN2D_OUTFIT_STYLES)}`,
+      `- \`aksesori\` (opsional): ${listEnum(KARTUN2D_ACCESSORIES)}`,
+      '- `tinggi` (opsional): angka `0.8` sampai `1.15`.',
+      '',
+      '## Gaya Global (`gaya`)',
+      `- \`suasana\`: ${listEnum(KARTUN2D_MOODS)}`,
+      '- `garisTinta`, `aksen`, `teksWarna`, `teksTepi`: warna hex (`#RRGGBB`).',
+      '- `teksY`: angka posisi vertikal subtitle (aman: `0.83`).',
+      '- `vinyet`: angka `0` sampai `0.8`.',
+      '- `butiranKertas`: angka `0` sampai `0.5`.',
+      `- \`partikel\` (opsional): objek \`{ jenis, warna, jumlah }\` dengan \`jenis\`: ${listEnum(KARTUN2D_PARTICLES)}`,
+      '',
+      '## Daftar Adegan (`shots`)',
+      'Array minimal 1 adegan (idealnya 4–8 adegan). Setiap objek shot berisi:',
+      '- `durasi` (wajib): angka detik > 0 (idealnya `2.5–5`).',
+      `- \`latar\` (wajib): ${listEnum(KARTUN2D_BACKGROUNDS)}`,
+      `- \`suasana\` (opsional): ${listEnum(KARTUN2D_MOODS)}`,
+      `- \`kamera\` (wajib): ${listEnum(KARTUN2D_CAMERAS)}`,
+      '- `kartu` (opsional): `"intro"` (adegan pertama) atau `"outro"` (adegan terakhir), disertai `judulKartu` & `subjudulKartu`.',
+      '- `label` (opsional): string label singkat adegan.',
+      '- `partikel` (opsional): override `{ jenis, warna, jumlah }`.',
+      '- `properti` (opsional): array objek `{ jenis, x (0..1), y (0..1), skala, warna (hex opsional) }` dengan:',
+      `  - \`jenis\`: ${listEnum(KARTUN2D_PROPS)}`,
+      '- `aktor` (wajib): array objek penempatan tokoh `{ id, x (0.18..0.82), keX (opsional), y (0.72..0.77), skala (0.9..1.2), arah (1 atau -1), aksi, ekspresi, bicara (boolean), balon (opsional max 40 huruf) }` dengan:',
+      `  - \`aksi\`: ${listEnum(KARTUN2D_ACTIONS)}`,
+      `  - \`ekspresi\`: ${listEnum(KARTUN2D_EXPRESSIONS)}`,
+      '- `teks` (opsional): array kalimat pendek bahasa Indonesia per adegan.',
+      '',
+      '## Aturan Komposisi 9:16',
+      '- Pisahkan posisi `x` antar tokoh minimal `0.24` agar tidak saling menumpuk.',
+      '- Maksimal 1 tokoh menggunakan `bicara: true` dan `balon` dalam satu adegan.',
+      '- Sesuaikan `latar` dan `suasana` dengan isi naskah.',
+      '',
+      'Naskah / ide cerita saya:',
+      '[TEMPEL IDE ATAU NASKAH CERITA DI SINI]',
+    ].join('\n');
+  }
+
+  if (spec.kind === 'skill') {
+    const label = spec.skillName?.trim() || 'Skill / Mesin Kustom';
+    const parts: string[] = [
+      `# Aturan Format JSON — ${label}`,
+      '',
+      'Tugas: Buat objek JSON valid sesuai aturan mesin di bawah. Balas HANYA satu objek JSON valid tanpa teks penjelasan atau markdown lain.',
+    ];
+
+    if (spec.skillMd && spec.skillMd.trim()) {
+      parts.push('', '## Panduan & Aturan Mesin', spec.skillMd.trim());
+    }
+
+    parts.push(
+      '',
+      '## Aturan Wajib JSON Skill',
+      '- Akar JSON wajib berupa objek tunggal.',
+      '- `shots`: array wajib, minimal 1 objek adegan.',
+      '- Setiap elemen `shots` wajib berupa objek dengan `durasi` (angka detik > 0), dan total durasi semua shot > 0.',
+      '- `ukuran` (opsional): array `[lebar, tinggi]` berupa angka genap minimal `64` (default `[720, 1280]`).',
+      '- `fps` (opsional): angka `1–120` (default `24`).',
+      '- `judul` (opsional): string judul cerita.',
+      '- Jika skill memakai kode `engine.js` di sandbox: tidak ada akses jaringan, gambar/font hanya `data:` atau `blob:`, dan animasi harus deterministik berdasarkan waktu `t`.',
+      '',
+      'Naskah / ide cerita saya:',
+      '[TEMPEL IDE ATAU NASKAH CERITA DI SINI]',
+    );
+    return parts.join('\n');
+  }
+
+  return [
+    '# Aturan Format JSON — Mesin Bawaan (WebGL2)',
+    '',
+    'Tugas: Buat objek JSON valid sesuai aturan di bawah. Balas HANYA satu objek JSON valid tanpa teks penjelasan atau markdown lain.',
+    '',
+    '## Properti Utama (Akar JSON)',
+    '- `ukuran` (opsional): array `[lebar, tinggi]` berupa angka genap minimal `120` (default `[720, 1280]` untuk vertikal 9:16).',
+    '- `fps` (wajib): angka `1–120` (disarankan `24`).',
+    '- `judul` (opsional): string judul singkat.',
+    '- `part` (opsional): angka, string, atau `null`.',
+    '- `bersambung` (opsional): boolean (`true` / `false`).',
+    '- `watermark` (opsional): string teks watermark di bagian bawah (isi `""` untuk menyembunyikan).',
+    '- `latar` (opsional): latar global default untuk adegan 3D: `"sawah" | "rumah" | "dalam_rumah" | "dapur" | "hutan" | "pantai" | "kota" | "kosong"`.',
+    '- `gaya` (opsional): pengaturan visual global (`warna`, `garis_tepi`, `bayangan`, `wajah`, `langit`, `air`, `filter`, `partikel`, `teks`).',
+    '- `shots` (wajib): array minimal 1 adegan. Mesin mendukung **2 jenis adegan** (boleh digabung dalam satu cerita):',
+    '',
+    '## Jenis Adegan A — Adegan 3D Standar (tanpa field `tipe`)',
+    '- `angle` (wajib): `"drone" | "hero_rendah" | "bahu" | "makro" | "miring" | "sejajar" | "atas" | "naik"`.',
+    '- `durasi` (wajib): angka detik > 0.',
+    '- `latar` (opsional): override latar per adegan (pilihan sama seperti global).',
+    '- `kartu` (opsional): `"intro"` (awal) atau `"outro"` (akhir).',
+    '- `label` (opsional): string label lokasi singkat.',
+    '- `fokus` & `bicara` (opsional): `"karso"` atau `"sari"`.',
+    '- `lihat` (wajib jika `angle` adalah `"bahu"`): `"karso"` atau `"sari"` yang ada di `aktor`.',
+    '- `pusat` (opsional): koordinat `[x, z]` fokus kamera.',
+    '- `aktor` & `pantulan` (opsional): objek dengan key `"karso"` dan/atau `"sari"`. Setiap aktor berisi:',
+    '  - `pos` (wajib): `[x, z, rotasi]` (3 angka).',
+    '  - `ke` (opsional): `[x, z]` posisi tujuan gerak.',
+    '  - `aksi` (opsional): `"diam" | "jalan" | "tanam" | "tunjuk" | "lambai"`.',
+    '  - `ekspresi` (opsional): `"senang" | "tawa" | "kaget" | "mikir"`.',
+    '  - `angguk` & `toleh` (opsional): angka.',
+    '- `teks` (opsional): array kalimat pendek bahasa Indonesia.',
+    '- `gaya` (opsional): override gaya visual untuk adegan ini.',
+    '',
+    '## Jenis Adegan B — Adegan Ketik Kode (`"tipe": "ketik_kode"`)',
+    '- `tipe` (wajib): `"ketik_kode"`.',
+    '- `baris` (wajib): array string minimal 1 baris teks/kode (string kosong `""` boleh untuk baris kosong).',
+    '  - Baris diawali `//` dirender sebagai komentar miring.',
+    '  - Bungkus kata penting dengan `*kata*` untuk memberi sorotan warna aksen bercahaya (tanda `*` otomatis disembunyikan saat tampil).',
+    '  - Kata kunci kode seperti `function`, `const`, `let`, `return`, `if`, `else`, angka, string, dan tanda kurung otomatis diberi warna sintaks.',
+    '- `kecepatan_ketik` (opsional): angka `1–200` karakter/detik (default `16`).',
+    '- `waktu` (opsional): array angka detik `>= 0` urut naik dengan panjang sama seperti `baris` (waktu mulai tiap baris dari awal shot, otomatis terisi oleh fitur Sinkron Otomatis).',
+    '- `beat` (opsional): array angka detik `>= 0` urut naik untuk denyut visual mengikuti ketukan lagu (otomatis terisi oleh deteksi beat Web Audio).',
+    '- `jeda_akhir` (opsional): angka `0–60` detik waktu diam setelah pengetikan selesai (default `2.5`).',
+    '- `durasi` (opsional): angka detik > 0. Jika dikosongkan, mesin otomatis menghitung `(totalKarakterTerlihat / kecepatan_ketik) + jeda_akhir`.',
+    '- `label` (opsional): nama tab/file di header editor (default otomatis dari `judul` berakhiran `.js`).',
+    '- `ukuran_font` (opsional): angka `12–120` (default otomatis menyesuaikan panjang baris agar tidak terpotong).',
+    '- `warna_latar` (opsional): kode warna hex latar (`#RGB` atau `#RRGGBB`, default `#0b0f17`).',
+    '- `warna_aksen` (opsional): kode warna hex sorotan `*kata*` & kursor (`#RGB` atau `#RRGGBB`, default `#ffd23f`).',
+    '- `teks` (opsional): array kalimat subtitle tambahan di bagian bawah.',
+    '- `gaya` (opsional): override `filter.vinyet`, `filter.butiran`, atau `teks`.',
+    '- Adegan `ketik_kode` **tidak** memerlukan `angle`, `aktor`, atau `lihat`.',
+    '',
+    '## Aturan Umum Validasi',
+    '- Semua nilai warna wajib berformat hex (`#RGB` atau `#RRGGBB`).',
+    '- Gunakan kalimat singkat agar mudah dibaca di layar vertikal 9:16.',
+    '',
+    'Naskah / ide cerita saya:',
+    '[TEMPEL IDE ATAU NASKAH CERITA DI SINI]',
+  ].join('\n');
+}
+
+export function buildSkillRulesTemplate(): string {
+  return [
+    '# Aturan Resmi Skill & Paket Mesin — Studio Animasi 9:16',
+    '',
+    'Gunakan aturan ini saat meminta AI membuat Skill Claude (`.skill` / `.zip` / `SKILL.md`) atau Paket Mesin v1 (`.zip`) agar langsung berjalan di Studio.',
+    '',
+    '## 1. Pilih Salah Satu Format Paket',
+    '',
+    '### A. Skill Claude Prompt-Only (tanpa kode JS)',
+    '- Isi: `SKILL.md` (standalone `.md` atau di dalam `.zip` / `.skill`, boleh tambah `references/*.md`).',
+    '- Awali `SKILL.md` dengan YAML frontmatter yang memiliki field `name` dan `description`.',
+    '- Berjalan bersama mesin bawaan Studio dan otomatis dipakai saat membuat naskah/JSON dengan AI.',
+    '',
+    '### B. Skill Claude / Skill Sandbox Klasik (`.zip` / `.skill`)',
+    '- File wajib: `SKILL.md` dan `engine.js` (kedalaman folder maksimal 3).',
+    '- File opsional: `contoh.json` (alias: `example.json`, `sample.json`, `demo.json`) dan `references/*.md`.',
+    '- Kanvas di dalam sandbox sudah tersedia sebagai `<canvas id="c" width="720" height="1280">` (juga tersedia di `window.canvas`).',
+    '- `engine.js` WAJIB menyediakan:',
+    '  1. Fungsi init (salah satu alias): `siapkan(cerita, fonts)` | `muat` | `setup` | `init` | `load`',
+    '  2. Fungsi render (salah satu alias): `gambar(t)` | `gambarFrame` | `render` | `draw` | `renderFrame`',
+    '  - Boleh fungsi global, `window.siapkan`/`window.gambar`, atau `export default { siapkan, gambar }`.',
+    '  - Boleh memakai `export` sederhana tanpa statement `import` eksternal.',
+    '- `t` adalah waktu dalam detik (`0 .. totalDurasi`). Gambar seluruh frame secara deterministik berdasarkan `t`.',
+    '',
+    '### C. Paket Mesin v1 — Modul ES (`.zip`)',
+    '- Wajib memiliki `manifest.json` di root (atau dalam 1 folder utama) dengan kolom wajib: `nama`, `versi`, `mesin`, `contoh`, `format`, `lebar`, `tinggi`, `fps`, `api` (array nama fungsi, mis. `siapkan` & `gambar`), dan `jaringan` (`false`).',
+    '- Modul `mesin` wajib mengekspor:',
+    '  - `export async function siapkan(cerita)` yang mengembalikan objek berisi `durasi` (detik).',
+    '  - `export function gambar(t)` yang mengembalikan canvas atau `ImageBitmap`.',
+    '- Isi file `mesin` tidak dimodifikasi oleh Studio dan dijalankan sebagai modul ES via `Blob` URL di sandbox.',
+    '',
+    '## 2. Aturan Keamanan Sandbox (WAJIB)',
+    '- Kode berjalan di `<iframe sandbox="allow-scripts">` TANPA `allow-same-origin`.',
+    '- Tidak ada akses internet: dilarang memakai `fetch`, `XMLHttpRequest`, WebSocket, CDN, atau URL gambar/font eksternal (`connect-src \'none\'`).',
+    '- Gambar dan font hanya boleh dari `data:` atau `blob:` (atau gambar prosedural di Canvas 2D / WebGL2).',
+    '- Dilarang mengakses DOM di luar iframe (`parent.document`, `localStorage`, cookies).',
+    '- Hindari `Math.random()` dan waktu sistem (`Date.now()`); gunakan fungsi hash/seed deterministik agar pratinjau, scrub Timeline, dan render MP4 konsisten.',
+    '- Hindari `</script` literal di dalam kode JS klasik.',
+    '- Struktur arsip `.zip` harus aman: tanpa path absolut (`/`) dan tanpa `..`.',
+    '- Batas ukuran: Skill `.zip/.skill` maksimal **15 MB** (per file 10 MB); Paket Mesin v1 maksimal **60 MB** (per file 45 MB).',
+    '',
+    '## 3. Aturan JSON Cerita (`contoh.json`)',
+    '- Akar JSON wajib berupa objek tunggal.',
+    '- `shots`: array wajib, minimal 1 objek. Setiap shot harus punya `durasi` (angka detik > 0), dan total durasi > 0.',
+    '- `ukuran`: `[lebar, tinggi]` opsional (default `[720, 1280]`, minimal `64`, gunakan angka genap agar aman untuk MP4 H.264).',
+    '- `fps`: opsional `1–120` (default `24`).',
+    '- `judul`: string opsional.',
+    '- Untuk Paket Mesin v1, skema isi `contoh.json` bebas selama valid JSON sesuai `FORMAT.md` mesin tersebut.',
+    '',
+    '---',
+    'Tugas saya:',
+    '[JELASKAN GAYA VISUAL & JENIS SKILL / MESIN YANG INGIN DIBUAT DI SINI]',
+  ].join('\n');
+}
